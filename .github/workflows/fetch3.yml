@@ -1,0 +1,28 @@
+name: fetch-torrents3
+on: push
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Fetch and publish to temp branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-delay 3 -o torrents.csv \
+            https://codeberg.org/heretic/torrents-csv-data/raw/branch/main/torrents.csv
+          ls -l torrents.csv
+          mkdir out
+          sha256sum torrents.csv | tee out/torrents.csv.sha256
+          split -b 60M -d torrents.csv out/part_
+          ls -l out/
+          cd out
+          git init -q
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git add .
+          git commit -q -m "torrents data"
+          git branch -M tmp-data3
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tmp-data3
